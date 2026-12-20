@@ -1,0 +1,17 @@
+services:
+  movie-bot:
+    build: .
+    container_name: max-movie-bot
+    restart: unless-stopped
+    volumes:
+      - ./data:/app/data
+
+  sqlite-web:
+    image: coleifer/sqlite-web
+    container_name: max-movie-admin
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/data
+    command: sqlite_web -H 0.0.0.0 -x /data/movies.db

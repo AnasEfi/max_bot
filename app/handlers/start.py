@@ -3,7 +3,6 @@ from maxapi.types import MessageCreated, BotStarted
 from app.database import queries
 from app.keyboards.inline import get_genres_keyboard
 from app.utils.posters import send_movie_card
-from app.utils.matches import send_matches
 
 
 router = Router()
@@ -14,6 +13,7 @@ async def send_welcome(target):
         "или просто отправь мне **4-значный код комнаты**, если тебя уже пригласили:",
         attachments=[get_genres_keyboard()]
     )
+
 
 async def send_likes(target):
     await target.answer(
@@ -29,11 +29,7 @@ async def on_bot_started(event: BotStarted):
 async def cmd_start(event: MessageCreated):
     await send_welcome(event.message)
 
-@router.message_created(F.message.body.text == "/likes")
-async def cmd_start(event: MessageCreated):
-    await send_likes(event.message)
-
-@router.message_created(F.message.body.text)
+@router.message_created(F.message.body.text & ~F.message.body.text.startswith("/"))
 async def join_room_handler(event: MessageCreated):
     code = event.message.body.text.strip().upper()
     if len(code) != 4:
@@ -53,3 +49,4 @@ async def join_room_handler(event: MessageCreated):
         await send_movie_card(event.message, movie, is_edit=False)
     else:
         await event.message.answer("В этой подборке больше нет фильмов.")
+

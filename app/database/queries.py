@@ -1,20 +1,27 @@
 import random
 import string
+import sqlite3
 import aiosqlite
 from app.config import DB_NAME
+ALPHABET = string.ascii_uppercase + string.digits
 
 async def create_unique_room(user_id: int, genre: str) -> str:
     async with aiosqlite.connect(DB_NAME) as db:
         while True:
-            code = "".join(random.choices(string.ascii_uppercase + string.digits, k=4))
-            cursor = await db.execute("SELECT code FROM rooms WHERE code = ?", (code,))
-            if not await cursor.fetchone():
-                break
-
-        await db.execute("INSERT INTO rooms (code, genre) VALUES (?, ?)", (code, genre))
-        await db.execute("INSERT INTO room_members (room_code, user_id) VALUES (?, ?)", (code, user_id))
-        await db.commit()
-        return code
+            code = "".join(random.choices(ALPHABET, k=4))
+            try:
+                await db.execute(
+                    "INSERT INTO rooms (code, genre) VALUES (?, ?)", 
+                    (code, genre)
+                )
+                await db.execute(
+                    "INSERT INTO room_members (room_code, user_id) VALUES (?, ?)", 
+                    (code, user_id)
+                )
+                await db.commit()
+                return code
+            except sqlite3.IntegrityError:
+                await db.rollback()
 
 async def join_room(code: str, user_id: int) -> bool:
     async with aiosqlite.connect(DB_NAME) as db:
@@ -79,3 +86,19 @@ async def record_vote_and_check_match(room_code: str, user_id: int, movie_id: in
                 members = [r[0] for r in await u_cursor.fetchall()]
                 return movie, members
     return None, []
+
+async def get_user_likes(user_id, room_code):
+    async with aiosqlite.connect(DB_NAME) as db:
+        db.row_factory = aiosqlite.Row
+        query = """
+            SELECT movies.*
+            FROM movies
+            JOIN votes ON movies.id = votes.movie_id
+            WHERE votes.user_id = ?
+            AND votes.room_code = ?
+            AND votes.is_liked = 1
+        """
+        async with db.execute(query, (user_id, room_code)) as cursor:
+            rows = await cursor.fetchall()
+            return [dict(row) for row in rows]
+    

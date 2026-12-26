@@ -48,4 +48,5 @@ async def vote_handler(event: MessageCallback):
     if next_movie:
         await send_movie_card(event.message, next_movie, is_edit=True)
     else:
-        await event.message.edit(text="🏁 Ты оценил все фильмы в этой подборке! Чтобы начать заново, нажми /start")
+        await event.message.edit(text="🏁 Ты оценил все фильмы в этой подборке! Чтобы начать заАово, нажми /start")
+
